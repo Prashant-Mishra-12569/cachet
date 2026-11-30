@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/awlF_zSdhR4"><b>▶ Demo video (3 min)</b></a> ·
   <a href="https://getcachet.site"><b>Website</b></a> ·
   <a href="https://t.me/CachetSealBot"><b>Telegram bot</b></a> ·
   <a href="https://getcachet.site/business"><b>Company dashboard</b></a> ·
@@ -25,6 +26,10 @@
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0F6B4F">
 </p>
+
+[![Watch the 3-minute demo: a real AI call with a matching code, a 0-CCD payment and a scam call that gets no card](https://img.youtube.com/vi/awlF_zSdhR4/maxresdefault.jpg)](https://youtu.be/awlF_zSdhR4)
+
+<p align="center"><b>▶ Watch the 3-minute demo</b>: a real AI call, a payment with zero fees, and a scam call that gets no card.</p>
 
 ![Cachet website: a verified call arrives in Telegram with a code, and the AI says the same code](docs/images/landing.png)
 
@@ -346,6 +351,16 @@ report** (EU AI Act Art. 50 and 12, TRAI, FCC) with on-chain proof for every cal
 
 Full plan, costs and the next 90 days: [docs/path-to-production.md](docs/path-to-production.md).
 
+### What's next (not built yet)
+
+| Idea                 | What it does                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Cachet dialer**    | An Android call-screening app: the warning appears right on the incoming-call screen.                |
+| **Cachet Lamp**      | A small light at home for elderly parents: green for a verified call, red when no seal exists.       |
+| **WhatsApp**         | Verified cards where most people already chat.                                                       |
+| **Voice-AI plugins** | One integration with Bolna, Vapi, Retell or Twilio seals the calls of all their customers.           |
+| **Mainnet**          | Real companies with Global FinReg identities, the mainnet Agent Registry and a regulated euro token. |
+
 ## Run it yourself
 
 **Just try it:** open [@CachetSealBot](https://t.me/CachetSealBot) in Telegram and share your number. Companies sign in
@@ -406,8 +421,7 @@ Honest limits of this testnet prototype:
 - **Testnet only.** The company is a Global FinReg **test** identity; money is the test euro EUDemo.
 - **Calling-number ownership** is self-declared by the verified company (the card always shows the company's proven
   name, so this cannot create a false green). Proving number ownership is on the roadmap.
-- **Automatic warnings without opening Telegram** need an Android call-screening app: on the roadmap.
-- The "never calls" demo company needs its own test identity; the feature itself is built and tested.
+- **Automatic warnings without opening Telegram** need an Android call-screening app (the Cachet dialer): on the roadmap.
 
 ## Author
 

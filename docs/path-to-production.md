@@ -41,8 +41,12 @@ credential registry and funded sponsor and verifier accounts are all settings.
 - **Companies invite their own customers**: every company gets an invite link, a QR code and ready-to-send SMS, email
   and website texts (already built). The people a company calls are exactly the people it can invite.
 - **Families**: one person protects their parents with `/family`; the parent agrees in their own Telegram.
-- **Next**: an Android call-screening app that warns on an incoming call automatically when no seal exists, and
-  partnerships with caller-ID apps and telecom operators.
+- **Next (not built yet)**:
+  - **Cachet dialer**: an Android call-screening app that shows the warning right on the incoming-call screen when no
+    seal exists, so nobody has to open Telegram.
+  - **Cachet Lamp**: a small light at home for elderly parents: green for a verified call, red when no seal exists.
+  - **WhatsApp**: verified cards where most people already chat.
+  - Partnerships with caller-ID apps and telecom operators.
 
 ## 4. How companies get it
 
