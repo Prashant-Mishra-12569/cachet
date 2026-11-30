@@ -7,6 +7,7 @@ import { HowItWorks } from '@/components/landing/HowItWorks';
 import { LiveRecord } from '@/components/landing/LiveRecord';
 import { BOT_URL } from '@/components/landing/links';
 import { Problem } from '@/components/landing/Problem';
+import { Roadmap } from '@/components/landing/Roadmap';
 import { Faq, FinalCta, Footer, Trust } from '@/components/landing/TrustAndFaq';
 import { getPublicStats } from '@/lib/server-api';
 
@@ -62,6 +63,7 @@ export default async function HomePage() {
         <Families />
         <Businesses />
         <Trust />
+        <Roadmap />
         <Faq />
         <FinalCta />
       </main>
