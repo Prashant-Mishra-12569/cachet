@@ -12,6 +12,8 @@ export interface AgentDefinition {
   prompt: string;
   /** Hard limit on call length, seconds. */
   maxSeconds: number;
+  /** Hang up after this many seconds of silence (default 10). */
+  silenceSeconds?: number;
 }
 
 export const LINE_TEST_AGENT: AgentDefinition = {
@@ -42,6 +44,8 @@ export const NORTHWIND_AGENT: AgentDefinition = {
     'Speak English.',
   ].join('\n'),
   maxSeconds: 150,
+  // The person may stay quiet while paying the bill from the card during the call: don't hang up on them.
+  silenceSeconds: 45,
 };
 
 /**
@@ -103,7 +107,7 @@ export function bolnaAgentBody(def: AgentDefinition) {
             input: { provider: 'plivo', format: 'wav' },
             output: { provider: 'plivo', format: 'wav' },
           },
-          task_config: { call_terminate: def.maxSeconds, hangup_after_silence: 10 },
+          task_config: { call_terminate: def.maxSeconds, hangup_after_silence: def.silenceSeconds ?? 10 },
         },
       ],
     },
