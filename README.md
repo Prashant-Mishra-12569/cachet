@@ -27,7 +27,7 @@
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0F6B4F">
 </p>
 
-[![Watch the 3-minute demo: a real AI call with a matching code, a 0-CCD payment and a scam call that gets no card](https://img.youtube.com/vi/awlF_zSdhR4/maxresdefault.jpg)](https://youtu.be/awlF_zSdhR4)
+[![Watch the 3-minute demo: a real AI call with a matching code, a 0-CCD payment and a scam call that gets no card](https://img.youtube.com/vi/awlF_zSdhR4/sddefault.jpg)](https://youtu.be/awlF_zSdhR4)
 
 <p align="center"><b>▶ Watch the 3-minute demo</b>: a real AI call, a payment with zero fees, and a scam call that gets no card.</p>
 
