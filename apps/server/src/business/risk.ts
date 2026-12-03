@@ -66,6 +66,11 @@ export function createRiskEngine(deps: {
   /** End the company's open seals, so no card stays green. */
   endSeals: (businessId: string) => Promise<number>;
   rule?: RiskRule;
+  /**
+   * Companies the rule never suspends automatically: only the live demo company (/try), which
+   * strangers are invited to call and may report for fun. Reports are still saved and counted.
+   */
+  exempt?: (businessId: string) => boolean;
   now?: () => Date;
   log?: Pick<Console, 'log'>;
 }) {
@@ -89,6 +94,10 @@ export function createRiskEngine(deps: {
       const c = await deps.source.counts(businessId, since());
       if (!shouldSuspend(c, rule)) return 'ok';
       const reason = `Automatic: ${c.reporters} people reported its sealed calls in ${rule.windowDays} days (of ${c.called} called)`;
+      if (deps.exempt?.(businessId)) {
+        log.log(`[risk] not suspending ${business.legalName} (the live demo company): ${reason}`);
+        return 'ok';
+      }
       await deps.businesses.setStatus(businessId, 'suspended', reason, now());
       const ended = await deps.endSeals(businessId);
       log.log(`[risk] suspended ${business.legalName}: ${reason}; ended ${ended} open seals`);
