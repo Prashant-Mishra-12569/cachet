@@ -130,6 +130,17 @@ const EnvSchema = z.object({
     .regex(/^\d+(\.\d{1,6})?$/, 'must look like 0.01')
     .default('0.01'),
 
+  /**
+   * "Try it live" in the bot: a real, registered demo AI caller that seals a call to the person who
+   * asks (no phone line: Telegram plays the phone). Both set = on; either empty = off.
+   * The key: the AI caller account's private key (64 hex, as "Export private key → Copy" gives it)
+   * or its wallet export (JSON or base64). It is proven against the chain at start-up.
+   */
+  TRY_LIVE_AGENT_ADDRESS: optionalAccount,
+  TRY_LIVE_AGENT_KEY: optionalString,
+  /** Live demo calls per day, for everyone together (keeps the demo AI caller's test euros safe). */
+  TRY_LIVE_MAX_PER_DAY: z.coerce.number().int().min(1).max(10_000).default(200),
+
   /** Concordium Agent Registry service (REST + MCP). */
   AGENT_REGISTRY_API: z.url().default('https://agent-registry-mcp.concordium.com'),
   /** GitHub token with ONLY the "gist" scope: temporary public hosting for Agent Cards. */

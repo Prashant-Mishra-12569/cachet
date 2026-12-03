@@ -44,6 +44,14 @@ export default async function HomePage() {
               >
                 Open in Telegram
               </a>
+              {stats?.tryLive ? (
+                <Link
+                  href="/try"
+                  className="inline-flex min-h-12 items-center rounded-full border border-ink/15 bg-surface/70 px-6 text-[17px] font-medium backdrop-blur transition-colors hover:bg-surface"
+                >
+                  Try it live
+                </Link>
+              ) : null}
               <Link
                 href="/business"
                 className="inline-flex min-h-12 items-center rounded-full border border-ink/15 bg-surface/70 px-6 text-[17px] font-medium backdrop-blur transition-colors hover:bg-surface"

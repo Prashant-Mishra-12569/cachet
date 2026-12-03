@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAccountKey, loadAccountKeyFromBase64 } from './keys';
+import { loadAccountKey, loadAccountKeyFromBase64, loadAccountKeyFromSetting } from './keys';
 
 // A real-format testnet address (public, from the Agent Registry listing). No keys involved.
 const ADDRESS = '3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB';
@@ -53,5 +53,56 @@ describe('loadAccountKeyFromBase64 (hosting secrets)', () => {
       });
     expect(load).toThrow('Not a valid Concordium wallet export: CCD_SPONSOR_KEY_B64');
     expect(load).not.toThrow('super-secret');
+  });
+});
+
+describe('loadAccountKeyFromSetting (a key pasted from a wallet)', () => {
+  // A throwaway Ed25519 private key made up for this test: it controls nothing.
+  const HEX = 'a'.repeat(64);
+
+  it('accepts a bare 64-hex private key and signs with it', async () => {
+    const key = loadAccountKeyFromSetting({
+      value: `  ${HEX}\n`,
+      label: 'TRY_LIVE_AGENT_KEY',
+      expectedAddress: ADDRESS,
+      network: 'testnet',
+    });
+    expect(key.bareKey).toBe(true);
+    const signature = await key.signer.sign(new Uint8Array([1, 2, 3]).buffer);
+    expect(signature['0']?.['0']).toMatch(/^[0-9a-f]{128}$/);
+  });
+
+  it('also takes "0x"-prefixed keys', () => {
+    const key = loadAccountKeyFromSetting({
+      value: `0x${HEX}`,
+      label: 'TRY_LIVE_AGENT_KEY',
+      expectedAddress: ADDRESS,
+      network: 'testnet',
+    });
+    expect(key.bareKey).toBe(true);
+  });
+
+  it('treats anything else as a wallet export and never echoes it', () => {
+    const load = () =>
+      loadAccountKeyFromSetting({
+        value: 'super-secret-not-a-key',
+        label: 'TRY_LIVE_AGENT_KEY',
+        expectedAddress: ADDRESS,
+        network: 'testnet',
+      });
+    expect(load).toThrow('Not a valid Concordium wallet export: TRY_LIVE_AGENT_KEY');
+    expect(load).not.toThrow('super-secret');
+  });
+
+  it('rejects a broken account address without echoing the key', () => {
+    const load = () =>
+      loadAccountKeyFromSetting({
+        value: HEX,
+        label: 'TRY_LIVE_AGENT_KEY',
+        expectedAddress: 'not-an-address',
+        network: 'testnet',
+      });
+    expect(load).toThrow('the account address is not valid');
+    expect(load).not.toThrow(HEX);
   });
 });

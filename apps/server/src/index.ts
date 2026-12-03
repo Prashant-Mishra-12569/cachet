@@ -17,7 +17,9 @@ import {
   parseContractAddress,
   loadAccountKey,
   loadAccountKeyFromBase64,
+  loadAccountKeyFromSetting,
   verifyAccountMessage,
+  verifyKeyOnChain,
   getAccountSnapshot,
   transferCheck,
 } from '@cachet/concordium';
@@ -59,6 +61,7 @@ import { createAnchorRepo } from './worker/anchor-repo';
 import { createAnchorWorker } from './worker/anchoring';
 import { createPaymentsRepo } from './pay/repo';
 import { createPayService } from './pay/service';
+import { createDemoCaller, type DemoCaller } from './try-live/demo-caller';
 
 let env;
 try {
@@ -108,6 +111,9 @@ const companyProof = createCompanyProofService({
 const registry = createRegistryClient({ baseUrl: env.AGENT_REGISTRY_API });
 const cardHost = env.GIST_TOKEN ? createGistCardHost({ token: env.GIST_TOKEN }) : null;
 if (!cardHost) console.warn('[agents] GIST_TOKEN not set: Agent Cards cannot be published yet.');
+// Set further down once its key is proven on chain ("Try it live"); read by /v1/stats and the bot.
+let demoCaller: DemoCaller | undefined;
+let demoBusinessId: string | null = null;
 const agentRepo = createAgentRepo(database.db);
 const gateway = createRegistryGateway({ registry, grpc, network: env.CCD_NETWORK });
 const agents = createAgentService({
@@ -345,7 +351,11 @@ const app = createApp({
         },
       }
     : {}),
-  stats: createPublicStats({ source: createStatsSource(database.db), network: env.CCD_NETWORK }),
+  stats: createPublicStats({
+    source: createStatsSource(database.db),
+    network: env.CCD_NETWORK,
+    tryLive: () => demoCaller !== undefined && demoBusinessId !== null,
+  }),
   companies: createCompanyDirectory({
     businesses: repo,
     agents: agentRepo,
@@ -386,6 +396,56 @@ if (!(await verifier.health())) {
   );
 }
 
+// "Try it live" (/try in the bot): a real, registered demo AI caller run by this server. Its key must
+// prove itself on chain first; if anything is off, the demo stays off and nothing else changes.
+if (env.TRY_LIVE_AGENT_ADDRESS && env.TRY_LIVE_AGENT_KEY) {
+  const demoAccount = env.TRY_LIVE_AGENT_ADDRESS;
+  try {
+    const key = loadAccountKeyFromSetting({
+      value: env.TRY_LIVE_AGENT_KEY,
+      label: 'TRY_LIVE_AGENT_KEY',
+      expectedAddress: demoAccount,
+      network: env.CCD_NETWORK,
+    });
+    if (!(await verifyKeyOnChain(grpc, key))) {
+      console.warn('[try-live] off: TRY_LIVE_AGENT_KEY does not control TRY_LIVE_AGENT_ADDRESS on chain');
+    } else {
+      const findAgent = async () =>
+        (await agentRepo.listActive()).find((a) => a.agentAccount === demoAccount) ?? null;
+      demoCaller = createDemoCaller({
+        apiBase: `http://127.0.0.1:${env.PORT}`,
+        account: key.address,
+        accountBase58: demoAccount,
+        signer: key.signer,
+        findAgent: async () => {
+          const agent = await findAgent();
+          demoBusinessId = agent?.businessId ?? null;
+          return agent;
+        },
+        companyName: async (id) => (await repo.findById(id))?.legalName ?? null,
+        network: x402Network,
+        token: env.PLT_TOKEN_ID,
+        decimals: env.PLT_DECIMALS,
+      });
+      const agent = await findAgent();
+      demoBusinessId = agent?.businessId ?? null;
+      // The company may finish (or revoke) its AI caller setup while the server runs.
+      setInterval(() => {
+        findAgent()
+          .then((a) => (demoBusinessId = a?.businessId ?? null))
+          .catch(() => undefined);
+      }, 60_000).unref();
+      console.log(
+        agent
+          ? `[try-live] on: demo AI caller "${agent.name}" (${demoAccount.slice(0, 6)}…)`
+          : `[try-live] on, but ${demoAccount.slice(0, 6)}… is not an active AI caller yet (finish Setup in the dashboard)`,
+      );
+    }
+  } catch (err) {
+    console.warn('[try-live] off:', errText(err));
+  }
+}
+
 const bot =
   env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_BOT_OFF
     ? createBot(env.TELEGRAM_BOT_TOKEN, {
@@ -401,6 +461,16 @@ const bot =
           seals.endForCallee(phoneHash, businessId, 'blocked_by_callee'),
         phoneCipher: createPhoneCipher(env.PHONE_ENC_KEY),
         phonePepper: env.PHONE_PEPPER,
+        ...(demoCaller
+          ? {
+              tryLive: {
+                demo: demoCaller,
+                maxPerDay: env.TRY_LIVE_MAX_PER_DAY,
+                company: async () =>
+                  demoBusinessId ? ((await repo.findById(demoBusinessId))?.legalName ?? null) : null,
+              },
+            }
+          : {}),
       })
     : undefined;
 if (bot) {

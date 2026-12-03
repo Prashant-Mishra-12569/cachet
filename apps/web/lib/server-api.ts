@@ -76,6 +76,8 @@ export interface PublicStats {
   aiCallersActive: number;
   paymentsTotal: number;
   lastRecord: { txHash: string; txUrl: string; items: number; at: string } | null;
+  /** The bot's live demo (/try) is on. Older servers don't send it. */
+  tryLive?: boolean;
   updatedAt: string;
 }
 

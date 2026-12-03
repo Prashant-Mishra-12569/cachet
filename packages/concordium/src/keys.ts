@@ -3,6 +3,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import {
   AccountAddress,
   buildAccountSigner,
+  buildBasicAccountSigner,
   parseWallet,
   signMessage,
   verifyMessageSignature,
@@ -68,6 +69,34 @@ export function loadAccountKeyFromBase64(options: {
     throw new Error(`${options.label} is not valid base64`);
   }
   return keyFromExport(raw, options.label, options);
+}
+
+/**
+ * A key as a hosting setting, in whichever form a wallet gives it:
+ *  - the private key itself (64 hex characters, what "Export private key → Copy" gives on a phone), or
+ *  - a wallet export file's content, raw JSON or base64.
+ * A bare private key does not say which account it belongs to, so the caller MUST still prove it
+ * on chain (verifyKeyOnChain) before trusting it. Errors never contain key material.
+ */
+export function loadAccountKeyFromSetting(options: {
+  value: string;
+  /** Used in error messages only, e.g. "TRY_LIVE_AGENT_KEY". */
+  label: string;
+  expectedAddress: string;
+  network: Network;
+}): LoadedAccountKey & { bareKey: boolean } {
+  const value = options.value.trim();
+  if (/^(0x)?[0-9a-f]{64}$/i.test(value)) {
+    let address: AccountAddress.Type;
+    try {
+      address = AccountAddress.fromBase58(options.expectedAddress.trim());
+    } catch {
+      throw new Error(`${options.label}: the account address is not valid`);
+    }
+    return { address, signer: buildBasicAccountSigner(value.replace(/^0x/i, '')), bareKey: true };
+  }
+  const raw = value.startsWith('{') ? value : Buffer.from(value, 'base64').toString('utf8');
+  return { ...keyFromExport(raw, options.label, options), bareKey: false };
 }
 
 function keyFromExport(
