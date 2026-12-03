@@ -41,6 +41,16 @@ describe('demo AI caller ("Try it live")', () => {
     expect(row?.status).toBe('open');
   });
 
+  it('several people at the same moment: every call gets its own seal', async () => {
+    const { ctx, demo } = await demoSetup();
+    const calls = await Promise.all(
+      ['+919336124858', '+919336124859', '+4915112345678'].map((n) => demo.call(n)),
+    );
+    const ids = new Set(calls.map((c) => c.seal.sealId));
+    expect(ids.size).toBe(3);
+    for (const id of ids) expect((await ctx.sealRepo.get(id))?.status).toBe('open');
+  });
+
   it('hanging up closes the seal, once', async () => {
     const { ctx, demo } = await demoSetup();
     const { seal } = await demo.call(CALLEE);
