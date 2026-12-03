@@ -72,6 +72,8 @@ What is real: the demo AI caller is a registered agent (CIS-8004) of a test comp
 It signs every request with its own key, pays €0.01 per seal in test euros with x402, and its seals are anchored on
 Concordium like any other. What is a demo: there is no phone line (Telegram plays the phone, so anyone anywhere can try
 it for free). A real AI phone call is in the [demo video](https://youtu.be/awlF_zSdhR4).
+Because anyone may try it and report it, the demo company is the one company that reports never suspend
+automatically (they are still saved and counted); every other company follows the [risk rule](apps/server/src/business/risk.ts).
 
 ## The problem
 
