@@ -66,9 +66,13 @@ const writePending = (key: string, txHash: string | null) => {
   }
 };
 
+/** The server allows up to 5 AI callers per company. */
+const MAX_AI_CALLERS = 5;
+
 export function AgentSetup({ account }: { account: string }) {
   const [agents, setAgents] = useState<AgentView[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(() => {
     api
@@ -89,7 +93,23 @@ export function AgentSetup({ account }: { account: string }) {
       {agents.map((a) => (
         <AgentCard key={a.id} agent={a} account={account} onChange={replace} />
       ))}
-      {agents.length === 0 && <NewAgentForm defaultAccount="" onCreated={(a) => setAgents([a])} />}
+      {agents.length === 0 || adding ? (
+        <NewAgentForm
+          defaultAccount=""
+          onCreated={(a) => {
+            setAgents((list) => [...(list ?? []), a]);
+            setAdding(false);
+          }}
+        />
+      ) : agents.length < MAX_AI_CALLERS ? (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="inline-flex min-h-11 w-fit items-center rounded-full border border-line px-4 text-sm font-medium transition-colors hover:bg-surface"
+        >
+          Add another AI caller
+        </button>
+      ) : null}
     </div>
   );
 }
