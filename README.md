@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://youtu.be/awlF_zSdhR4"><b>▶ Demo video (3 min)</b></a> ·
+  <a href="https://getcachet.site/try"><b>Try it live</b></a> ·
   <a href="https://getcachet.site"><b>Website</b></a> ·
   <a href="https://t.me/CachetSealBot"><b>Telegram bot</b></a> ·
   <a href="https://getcachet.site/business"><b>Company dashboard</b></a> ·
@@ -37,6 +38,7 @@
 
 ## Contents
 
+- [Try it yourself (60 seconds)](#try-it-yourself-60-seconds)
 - [The problem](#the-problem)
 - [The idea in one picture](#the-idea-in-one-picture)
 - [What it looks like](#what-it-looks-like)
@@ -55,6 +57,21 @@
 - [What is not done yet](#what-is-not-done-yet)
 
 ---
+
+## Try it yourself (60 seconds)
+
+No phone, wallet or crypto needed. Open **[t.me/CachetSealBot?start=try](https://t.me/CachetSealBot?start=try)**
+(or [getcachet.site/try](https://getcachet.site/try)), share your number, then:
+
+1. **A verified company calls**: a real demo AI caller asks Cachet for a seal to call _you_. The green card arrives
+   with a code, then the AI's first words with the same code. **Hang up** and the card says the call ended.
+2. **A scammer calls**: no seal is made. **Is this call real?** answers **Not verified**.
+3. **See the proof**: the public seal page, where you can check the signature, the registry and the on-chain record.
+
+What is real: the demo AI caller is a registered agent (CIS-8004) of a test company proven with a Concordium ID proof.
+It signs every request with its own key, pays €0.01 per seal in test euros with x402, and its seals are anchored on
+Concordium like any other. What is a demo: there is no phone line (Telegram plays the phone, so anyone anywhere can try
+it for free). A real AI phone call is in the [demo video](https://youtu.be/awlF_zSdhR4).
 
 ## The problem
 
