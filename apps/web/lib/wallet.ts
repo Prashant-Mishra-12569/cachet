@@ -31,6 +31,19 @@ function chainMatches(genesisHash: string, network: Network): boolean {
   return genesisHash.toLowerCase().startsWith(expected);
 }
 
+/**
+ * For sign-in: connect and return EVERY account this site may use, the wallet's selected one first.
+ * The wallet's "selected" account is not always the company account (several accounts in one wallet),
+ * so the person picks when there is more than one.
+ */
+export async function connectWalletAccounts(
+  network: Network,
+): Promise<{ wallet: WalletApi; accounts: string[] }> {
+  const { wallet, account } = await connectWallet(network);
+  const connected = await wallet.requestAccounts().catch(() => [] as string[]);
+  return { wallet, accounts: [...new Set([account, ...connected])] };
+}
+
 /** Connect to the wallet, check it is on the right network, and return the chosen account. */
 export async function connectWallet(network: Network): Promise<{ wallet: WalletApi; account: string }> {
   const wallet = await getWallet();
