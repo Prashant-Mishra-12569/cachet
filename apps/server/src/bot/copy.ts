@@ -75,6 +75,7 @@ export const copy = {
   help: [
     'I check AI phone calls for you.',
     '/check: Is this call real?',
+    '/try: try a live verified call',
     '/history: my sealed calls',
     '/company: is a company verified?',
     '/consent: who may call me',
@@ -147,6 +148,29 @@ export const copy = {
         ? `Verified AI callers: ${callers.map((c) => `${esc(c.name)} (calls from ${c.numbers.map(esc).join(', ')})`).join('; ')}`
         : 'It has no verified AI callers.',
     ].join('\n'),
+
+  // /try: the live demo (a real registered demo AI caller; Telegram plays the phone)
+  tryIntro:
+    'Try Cachet live, in 30 seconds.\nA real verified company calls you, or a scammer does. You decide.\nNo phone call is made: this chat plays your phone.',
+  tryRealButton: '📞 A verified company calls',
+  tryScamButton: 'A scammer calls',
+  tryOff: 'The live demo is resting right now. Please try again later.',
+  tryBusy: "You're trying a lot of calls. Please wait a few minutes, then try again.",
+  tryDailyLimit: 'The live demo has had its calls for today. Please try again tomorrow.',
+  tryCalling: (company: string) =>
+    `📞 <b>${esc(company)}</b>'s AI caller is asking Cachet for a seal to call you…`,
+  tryRinging: (firstLine: string) =>
+    `📞 <b>Ring ring.</b> The AI's first words:\n<i>"${esc(firstLine)}"</i>\nSame code as the green card? Then it's real.`,
+  tryHangUpButton: 'Hang up',
+  tryProofButton: 'See the proof ↗',
+  tryHungUp: 'You hung up. The green card now says the call ended.',
+  tryAgainHint: 'This demo call had already ended.',
+  tryFailed: "Sorry, the demo call didn't go through. Please try again in a minute.",
+  tryNoEuros: "The demo AI caller can't pay for more seals right now. Please try again later.",
+  tryScam: (company: string, code: string) =>
+    `📞 <b>Ring ring.</b> An AI says:\n<i>"Hi, this is ${esc(company)}. Your Cachet code is ${formatCode(code)}. Please confirm your card details."</i>\nNo new green card arrived. Ask me:`,
+  tryScamCheckButton: 'Is this call real?',
+  tryAgainButton: 'Try again',
 
   // /consent
   consentEmpty: 'No company has sealed a call to you yet. When one does, you can allow or block it here.',

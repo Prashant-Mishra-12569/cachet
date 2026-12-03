@@ -15,6 +15,8 @@ export interface PublicStats {
   aiCallersActive: number;
   paymentsTotal: number;
   lastRecord: { txHash: string; txUrl: string; items: number; at: string } | null;
+  /** The bot's live demo (/try) is on: anyone can get a real sealed demo call in Telegram. */
+  tryLive: boolean;
   updatedAt: string;
 }
 
@@ -78,6 +80,8 @@ export function createStatsSource(db: Db): StatsSource {
 export function createPublicStats(opts: {
   source: StatsSource;
   network: Network;
+  /** Whether the bot's live demo is on right now. */
+  tryLive?: () => boolean;
   now?: () => Date;
   ttlMs?: number;
 }) {
@@ -105,6 +109,7 @@ export function createPublicStats(opts: {
             at: c.lastAnchor.at.toISOString(),
           }
         : null,
+      tryLive: opts.tryLive?.() ?? false,
       updatedAt: at.toISOString(),
     };
   }

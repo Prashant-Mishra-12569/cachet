@@ -12,6 +12,8 @@ import { copy } from './copy';
 import type { FamilyRepo } from './family-repo';
 import { createFamilyFeature, INVITE_PREFIX } from './features/family';
 import { createInfoFeature } from './features/info';
+import { createTryLiveFeature, TRY_START_PAYLOAD } from './features/try-live';
+import type { DemoCaller } from '../try-live/demo-caller';
 import type { PeopleRepo } from './people-repo';
 import type { PhoneCipher } from './phone-crypto';
 import type { ReportsRepo } from './reports-repo';
@@ -29,6 +31,13 @@ export interface BotDeps {
   endSealsFrom?: (phoneHash: string, businessId: string) => Promise<number>;
   phoneCipher: PhoneCipher;
   phonePepper: string;
+  /** "Try it live" (/try): the server's demo AI caller. Unset = the demo is off. */
+  tryLive?: {
+    demo: DemoCaller;
+    maxPerDay: number;
+    /** The demo AI caller's company name (the scam caller pretends to be it). */
+    company: () => Promise<string | null>;
+  };
   now?: () => number;
 }
 
@@ -63,6 +72,21 @@ export function createBot(token: string, deps: BotDeps, options: { botInfo?: Use
 
   const family = createFamilyFeature({ family: deps.family, people: deps.people, kv: deps.kv, now });
   const info = createInfoFeature({ ...deps, now });
+  const tryLive = createTryLiveFeature({
+    people: deps.people,
+    seals: deps.seals,
+    phoneCipher: deps.phoneCipher,
+    kv: deps.kv,
+    demo: deps.tryLive?.demo,
+    maxPerDay: deps.tryLive?.maxPerDay ?? 0,
+    demoCompany: deps.tryLive?.company ?? (async () => null),
+    now,
+  });
+  /** Not registered yet: ask for the number, and open the demo right after they share it. */
+  async function needNumberForTry(ctx: Context) {
+    if (ctx.from) await deps.kv.set(`bot:pending-try:${ctx.from.id}`, '1', 60 * 60);
+    await ctx.reply(copy.welcome, { reply_markup: shareKeyboard() });
+  }
 
   /** /start, /start fam_<token> (family invite) or /start co_<code> (a company's customer invite). */
   async function start(ctx: Context, payload: string) {
@@ -74,6 +98,12 @@ export function createBot(token: string, deps: BotDeps, options: { botInfo?: Use
     }
     const invite = payload.startsWith(INVITE_PREFIX) ? payload.slice(INVITE_PREFIX.length) : null;
     const person = await deps.people.byTelegramId(from.id);
+    if (payload === TRY_START_PAYLOAD) {
+      // From the website's "Try it live" button.
+      if (person) await tryLive.intro(ctx);
+      else await needNumberForTry(ctx);
+      return;
+    }
     if (!person) {
       // Keep the invite while they share their number; continue right after.
       if (invite && /^[A-Za-z0-9_-]{16,60}$/.test(invite)) {
@@ -146,6 +176,7 @@ export function createBot(token: string, deps: BotDeps, options: { botInfo?: Use
   bot.command('start', (ctx) => start(ctx, ctx.match.trim()));
   family.register(bot);
   info.register(bot);
+  tryLive.register(bot, needNumberForTry);
   bot.command('check', check);
   bot.command('help', (ctx) => ctx.reply(copy.help, { parse_mode: 'HTML' }));
   bot.command('privacy', (ctx) => ctx.reply(copy.privacy));
@@ -180,6 +211,8 @@ export function createBot(token: string, deps: BotDeps, options: { botInfo?: Use
     // They came from a family invite link: continue it now.
     const pending = await deps.kv.take(`bot:pending-invite:${ctx.from.id}`);
     if (pending) await family.openInvite(ctx, pending);
+    // They came from "Try it live": continue it now.
+    if (await deps.kv.take(`bot:pending-try:${ctx.from.id}`)) await tryLive.intro(ctx);
   });
 
   bot.callbackQuery('report', async (ctx) => {
@@ -273,6 +306,7 @@ export function createBot(token: string, deps: BotDeps, options: { botInfo?: Use
 
 export const BOT_COMMANDS = [
   { command: 'check', description: 'Is this call real?' },
+  { command: 'try', description: 'Try a live verified call' },
   { command: 'family', description: 'Protect someone you love' },
   { command: 'history', description: 'My last sealed calls' },
   { command: 'company', description: 'Is a company verified?' },
