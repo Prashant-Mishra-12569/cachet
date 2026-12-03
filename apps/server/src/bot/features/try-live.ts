@@ -127,17 +127,37 @@ export function createTryLiveFeature(deps: TryLiveDeps) {
           await needNumber(ctx);
           return;
         }
-        if (ctx.match[1] === 'real') await real(ctx, person);
-        else await scam(ctx, person);
+        if (ctx.match[1] === 'scam') {
+          await scam(ctx, person);
+          return;
+        }
+        // A double tap must not start two calls.
+        const busyKey = `bot:try-busy:${person.tgUserId}`;
+        if (!(await deps.kv.claim(busyKey, 60))) return;
+        // The bot handles updates one by one: run the call in the background so a slow first seal
+        // (the AI caller paying on chain) never holds up anyone else's /check.
+        void real(ctx, person)
+          .catch((err: unknown) => console.error('[try-live] demo call crashed:', errText(err)))
+          .finally(() => void deps.kv.del(busyKey).catch(() => undefined));
       });
       bot.callbackQuery(/^try:end:([A-Za-z0-9_-]{6,80})$/, async (ctx) => {
         await ctx.answerCallbackQuery();
         const sealId = ctx.match[1] ?? '';
-        await ctx.editMessageReplyMarkup().catch(() => undefined);
-        const ended = deps.demo ? await deps.demo.hangUp(sealId, 'completed') : false;
-        await ctx.reply(ended ? copy.tryHungUp : copy.tryAgainHint, {
-          reply_markup: new InlineKeyboard().text(copy.tryAgainButton, 'try:again'),
-        });
+        // Remove "Hang up", keep "See the proof".
+        const links = (ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? [])
+          .map((row) => row.filter((button) => 'url' in button))
+          .filter((row) => row.length > 0);
+        await ctx
+          .editMessageReplyMarkup(links.length > 0 ? { reply_markup: { inline_keyboard: links } } : {})
+          .catch(() => undefined);
+        // In the background, like the call itself: closing never holds up other people's updates.
+        const demo = deps.demo;
+        void (async () => {
+          const ended = demo ? await demo.hangUp(sealId, 'completed') : false;
+          await ctx.reply(ended ? copy.tryHungUp : copy.tryAgainHint, {
+            reply_markup: new InlineKeyboard().text(copy.tryAgainButton, 'try:again'),
+          });
+        })().catch((err: unknown) => console.error('[try-live] hang up failed:', errText(err)));
       });
       bot.callbackQuery('try:again', async (ctx) => {
         await ctx.answerCallbackQuery();

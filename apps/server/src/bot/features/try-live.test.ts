@@ -42,6 +42,19 @@ const SEAL = {
   x402Tx: null,
 };
 
+/** Let background work (the demo call runs detached from the update) finish. */
+async function settle() {
+  for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r));
+}
+
+/** Tap "A verified company calls" and let the whole demo call play out (incl. its 1.5 s pause). */
+async function realCall(t: { tap: (data: string) => Promise<unknown> }) {
+  await t.tap('try:real');
+  await settle();
+  await vi.advanceTimersByTimeAsync(2000);
+  await settle();
+}
+
 function setup(demo?: Partial<DemoCaller>, maxPerDay = 100) {
   const clock = { t: Date.parse('2026-12-03T10:00:00Z') };
   const now = () => clock.t;
@@ -109,14 +122,14 @@ function setup(demo?: Partial<DemoCaller>, maxPerDay = 100) {
         contact: { phone_number: '4915112345678', first_name: 'J', user_id: USER },
       },
     });
-  const tap = (data: string) =>
+  const tap = (data: string, markup?: Record<string, unknown>) =>
     send({
       callback_query: {
         id: `cb${updateId}`,
         from,
         chat_instance: 'ci',
         data,
-        message: { message_id: 9, date: 0, chat, text: 'x' },
+        message: { message_id: 9, date: 0, chat, text: 'x', ...(markup ? { reply_markup: markup } : {}) },
       },
     });
   const texts = () => calls.filter((c) => c.method === 'sendMessage').map((c) => String(c.payload['text']));
@@ -144,9 +157,7 @@ describe('/try: the live demo', () => {
       const t = setup({});
       await t.command('/start');
       await t.contact();
-      const done = t.tap('try:real');
-      await vi.advanceTimersByTimeAsync(2000);
-      await done;
+      await realCall(t);
       expect(t.fakeDemo.call).toHaveBeenCalledWith('+4915112345678');
       const last = t.calls.filter((c) => c.method === 'sendMessage').at(-1);
       expect(String(last?.payload['text'])).toContain('four-seven, two-one');
@@ -157,13 +168,45 @@ describe('/try: the live demo', () => {
     }
   });
 
+  it('a double tap starts only one call', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      const t = setup({});
+      await t.command('/start');
+      await t.contact();
+      await t.tap('try:real');
+      await t.tap('try:real');
+      await settle();
+      await vi.advanceTimersByTimeAsync(2000);
+      await settle();
+      expect(t.fakeDemo.call).toHaveBeenCalledTimes(1);
+      // Once it has finished, the next tap works again.
+      await realCall(t);
+      expect(t.fakeDemo.call).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('hang up closes the demo seal', async () => {
     const t = setup({});
     await t.command('/start');
     await t.contact();
-    await t.tap(`try:end:${SEAL.sealId}`);
+    await t.tap(`try:end:${SEAL.sealId}`, {
+      inline_keyboard: [
+        [
+          { text: 'Hang up', callback_data: `try:end:${SEAL.sealId}` },
+          { text: 'See the proof ↗', url: SEAL.verifyUrl },
+        ],
+      ],
+    });
+    await settle();
     expect(t.fakeDemo.hangUp).toHaveBeenCalledWith(SEAL.sealId, 'completed');
     expect(t.texts().at(-1)).toContain('hung up');
+    // "Hang up" is gone, the proof link stays.
+    const edit = t.calls.find((c) => c.method === 'editMessageReplyMarkup');
+    expect(JSON.stringify(edit?.payload['reply_markup'])).toContain(SEAL.verifyUrl);
+    expect(JSON.stringify(edit?.payload['reply_markup'])).not.toContain('try:end');
   });
 
   it('a scam call: no seal is made, and the real "Is this call real?" check is offered', async () => {
@@ -187,7 +230,7 @@ describe('/try: the live demo', () => {
       });
       await t.command('/start');
       await t.contact();
-      await t.tap('try:real');
+      await realCall(t);
       expect(t.texts().at(-1)).toContain("can't pay");
     } finally {
       vi.useRealTimers();
@@ -200,22 +243,16 @@ describe('/try: the live demo', () => {
       const t = setup({}, 100);
       await t.command('/start');
       await t.contact();
-      for (let i = 0; i < 3; i++) {
-        const done = t.tap('try:real');
-        await vi.advanceTimersByTimeAsync(2000);
-        await done;
-      }
-      await t.tap('try:real');
+      for (let i = 0; i < 3; i++) await realCall(t);
+      await realCall(t);
       expect(t.texts().at(-1)).toContain('Please wait');
       expect(t.fakeDemo.call).toHaveBeenCalledTimes(3);
 
       const daily = setup({}, 1);
       await daily.command('/start');
       await daily.contact();
-      const first = daily.tap('try:real');
-      await vi.advanceTimersByTimeAsync(2000);
-      await first;
-      await daily.tap('try:real');
+      await realCall(daily);
+      await realCall(daily);
       expect(daily.texts().at(-1)).toContain('today');
     } finally {
       vi.useRealTimers();

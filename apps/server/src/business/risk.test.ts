@@ -3,7 +3,7 @@ import { phoneHash } from '@cachet/shared/seal';
 import { signInitData } from '../miniapp/init-data';
 import { errorCode, setupSealing, TEST_PEPPER, type Json } from '../api/seal-test-setup';
 import { ACCOUNT, TG_SECRET, postJson } from '../api/test-helpers';
-import { DEFAULT_RISK_RULE, shouldSuspend, suspendAt } from './risk';
+import { createRiskEngine, DEFAULT_RISK_RULE, shouldSuspend, suspendAt } from './risk';
 
 describe('risk rule', () => {
   it('needs several people AND a share of everyone called', () => {
@@ -90,5 +90,47 @@ describe('automatic suspension', () => {
     const t = await setup(10);
     for (let k = 0; k < 6; k++) await t.report(0);
     expect((await t.repo.findByAccount(ACCOUNT))?.status).toBe('active');
+  });
+});
+
+describe('the live demo company (/try)', () => {
+  function engine(exempt?: (id: string) => boolean) {
+    const status = new Map<string, 'active' | 'suspended'>([
+      ['demo', 'active'],
+      ['other', 'active'],
+    ]);
+    let ended = 0;
+    const risk = createRiskEngine({
+      source: { counts: async () => ({ reporters: 9, called: 10 }) },
+      businesses: {
+        findById: async (id) => {
+          const s = status.get(id);
+          return s ? { id, status: s, legalName: id } : null;
+        },
+        setStatus: async (id, s) => status.set(id, s),
+      },
+      endSeals: async () => ++ended,
+      log: { log: () => undefined },
+      ...(exempt ? { exempt } : {}),
+    });
+    return { risk, status, ended: () => ended };
+  }
+
+  it('is never suspended automatically, even when the rule is met', async () => {
+    const t = engine((id) => id === 'demo');
+    expect(await t.risk.afterReport('demo')).toBe('ok');
+    expect(t.status.get('demo')).toBe('active');
+    expect(t.ended()).toBe(0);
+  });
+
+  it('every other company still follows the rule', async () => {
+    const t = engine((id) => id === 'demo');
+    expect(await t.risk.afterReport('other')).toBe('suspended');
+    expect(t.status.get('other')).toBe('suspended');
+  });
+
+  it('without an exemption, nobody is special', async () => {
+    const t = engine();
+    expect(await t.risk.afterReport('demo')).toBe('suspended');
   });
 });

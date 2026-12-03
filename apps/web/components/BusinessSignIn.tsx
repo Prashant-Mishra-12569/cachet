@@ -59,6 +59,7 @@ export function BusinessSignIn() {
       const wallet = walletRef.current;
       if (!wallet) return;
       setError(null);
+      setStep('connecting'); // hides the account list, so a second tap can't start a second sign-in
       try {
         const challenge = await api.post<{ challengeId: string; message: string }>('/v1/auth/challenge', {
           account,
@@ -95,7 +96,9 @@ export function BusinessSignIn() {
         return;
       }
       const only = accounts[0];
-      if (only) await signInAs(only);
+      if (!only)
+        throw new WalletError('no_account', 'Connect your company account in your wallet, then try again.');
+      await signInAs(only);
     } catch (err) {
       fail(err);
     }

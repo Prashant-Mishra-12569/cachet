@@ -43,8 +43,11 @@ export class DemoCallError extends Error {
   }
 }
 
-/** Buy more credits in the background once fewer than this are left (a pack of 100 = 1 EUDemo). */
-const TOP_UP_BELOW = 10;
+/**
+ * Buy more credits in the background once fewer than this are left (a pack of 100 = 1 EUDemo). Kept
+ * well above zero so seals almost never have to pay on the spot while a top-up is on its way.
+ */
+const TOP_UP_BELOW = 30;
 const TOP_UP_PACK = 100;
 
 export function createDemoCaller(deps: DemoCallerDeps) {
@@ -61,6 +64,16 @@ export function createDemoCaller(deps: DemoCallerDeps) {
   });
   const hangUps = new Map<string, NodeJS.Timeout>();
   let toppingUp = false;
+  /**
+   * One seal request at a time: a seal may have to pay on the spot (x402), and two payments from the
+   * same account at the same moment would race for the same transaction number. Seals are ~0.5 s.
+   */
+  let queue: Promise<unknown> = Promise.resolve();
+  function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
+    const run = queue.then(work, work);
+    queue = run.catch(() => undefined);
+    return run;
+  }
 
   async function client() {
     const agent = await deps.findAgent();
@@ -108,7 +121,7 @@ export function createDemoCaller(deps: DemoCallerDeps) {
     hangUps.delete(sealId);
     try {
       const { cachet } = await client();
-      await cachet.closeSeal(sealId, reason, { retryForMs: 60_000 });
+      await cachet.closeSeal(sealId, reason, { retryForMs: 20_000 });
       return true;
     } catch (err) {
       console.warn('[try-live] could not close a demo seal (it expires by itself):', errText(err));
@@ -122,7 +135,9 @@ export function createDemoCaller(deps: DemoCallerDeps) {
       const { cachet, agent, from, purpose, company } = await client();
       let seal: Seal;
       try {
-        seal = await cachet.sealCall({ to, from, purpose, message: 'Live demo call from Cachet' });
+        seal = await oneAtATime(() =>
+          cachet.sealCall({ to, from, purpose, message: 'Live demo call from Cachet' }),
+        );
       } catch (err) {
         if (err instanceof CachetError) {
           throw new DemoCallError(

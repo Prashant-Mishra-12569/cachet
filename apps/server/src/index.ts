@@ -299,6 +299,8 @@ const risk = createRiskEngine({
   source: createRiskSource(database.db),
   businesses: repo,
   endSeals: (businessId) => seals.endForBusiness(businessId, 'company_suspended'),
+  // Only while the live demo is on, and only its own company: every other company follows the rule.
+  exempt: (businessId) => demoCaller !== undefined && demoBusinessId === businessId,
   rule: {
     windowDays: env.RISK_WINDOW_DAYS,
     minReporters: env.RISK_MIN_REPORTERS,
